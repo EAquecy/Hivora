@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+node_modules/
+.next/
+private_media/
+.env
+.env.local
+*.tsbuildinfo
+test-results/
+playwright-report/
+web/e2e/.tmp/

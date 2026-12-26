@@ -1,0 +1,12 @@
+# Local development database. The server and website run directly on your machine.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: hivora
+      POSTGRES_PASSWORD: hivora
+      POSTGRES_DB: hivora
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+volumes:
+  postgres:
