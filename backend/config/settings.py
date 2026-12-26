@@ -20,10 +20,14 @@ if not SECRET_KEY:
 # The website has the matching setting NEXT_PUBLIC_BRAND_NAME.
 BRAND_NAME = os.environ.get("BRAND_NAME", "Hivora")
 CONTENT_ID_PREFIX = os.environ.get("CONTENT_ID_PREFIX", "HCID")
-WEB_ORIGIN = os.environ.get("WEB_ORIGIN", "http://localhost:3000").rstrip("/")
+# Vercel tells each deployment its own addresses.
+VERCEL_HOSTS = [os.environ[name] for name in (
+    "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_BRANCH_URL", "VERCEL_URL") if os.environ.get(name)]
+WEB_ORIGIN = os.environ.get(
+    "WEB_ORIGIN", f"https://{VERCEL_HOSTS[0]}" if VERCEL_HOSTS else "http://localhost:3000").rstrip("/")
 
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-CSRF_TRUSTED_ORIGINS = [WEB_ORIGIN]
+CSRF_TRUSTED_ORIGINS = [WEB_ORIGIN, *(f"https://{host}" for host in VERCEL_HOSTS)]
 
 INSTALLED_APPS = [
     "django.contrib.auth",
