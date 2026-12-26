@@ -15,7 +15,7 @@ import { useMe } from "./shell";
 const FORMATS: Record<Kind, { accept: string; hint: string }> = {
   image: { accept: "image/jpeg,image/png,image/webp,image/gif", hint: "JPEG, PNG, WebP or GIF, up to 10 MB" },
   audio: { accept: "audio/*,.m4a", hint: "MP3, M4A, WAV, OGG or WebM, up to 25 MB and 10 minutes" },
-  video: { accept: "video/mp4,video/quicktime,video/webm", hint: "MP4, MOV or WebM, up to 100 MB and 3 minutes" },
+  video: { accept: "video/mp4,video/quicktime,video/webm", hint: "MP4, MOV or WebM, up to 45 MB and 3 minutes" },
 };
 const TABS: { kind: Kind | null; label: string }[] = [
   { kind: "video", label: "Video" }, { kind: "image", label: "Photo" }, { kind: "audio", label: "Audio" }, { kind: null, label: "Text" },

@@ -57,8 +57,15 @@ DATABASES = {
         "PASSWORD": os.environ.get("DB_PASSWORD", "hivora"),
         "HOST": os.environ.get("DB_HOST", "localhost"),
         "PORT": os.environ.get("DB_PORT", "5432"),
+        "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "0")),
+        "CONN_HEALTH_CHECKS": True,
+        "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", "prefer")},
     }
 }
+if flag("DB_TRANSACTION_POOLER"):
+    # Each query may land on a different connection, so nothing may outlive a transaction.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    DATABASES["default"]["OPTIONS"]["prepare_threshold"] = None
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REDIS_URL = os.environ.get("REDIS_URL")
@@ -115,17 +122,27 @@ EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = flag("EMAIL_USE_TLS", True)
+# For private tests without an email service. Never use it with the public:
+# anyone could then post under an email address that is not theirs.
+AUTO_CONFIRM_EMAIL = flag("AUTO_CONFIRM_EMAIL")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"{BRAND_NAME} <no-reply@localhost>")
 
 # Uploads are private. They are only ever served through content.views.MediaFileView,
-# which checks who is asking. Never point a public web server at this folder.
+# which checks who is asking. Never point a public web server at this folder, or make the bucket public.
+# With SUPABASE_URL set, files go to a private bucket instead of MEDIA_ROOT.
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "hivora")
+SUPABASE_STORAGE_EMAIL = os.environ.get("SUPABASE_STORAGE_EMAIL", "")
+SUPABASE_STORAGE_PASSWORD = os.environ.get("SUPABASE_STORAGE_PASSWORD", "")
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "private_media"))
 MB = 1024 * 1024
+# Supabase's free plan stores files up to 50 MB, and Vercel accepts requests up to 4.5 MB.
 UPLOAD_CHUNK_BYTES = 1 * MB
-UPLOAD_MAX_BYTES = {"image": 10 * MB, "audio": 25 * MB, "video": 100 * MB}
+UPLOAD_MAX_BYTES = {"image": 10 * MB, "audio": 25 * MB, "video": 45 * MB}
 UPLOAD_MAX_SECONDS = {"audio": 600, "video": 180}
 UPLOAD_MAX_PENDING = 5
-EVIDENCE_MAX_BYTES = 10 * MB
+EVIDENCE_MAX_BYTES = 4 * MB
 DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * MB
 
 MINIMUM_AGE = 18

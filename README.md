@@ -64,10 +64,22 @@ cd web && npx playwright install chromium && npm run e2e
 
 The licence rules are in `backend/rights/licensing.py`, and disputes are in `backend/rights/claims.py`.
 
+## Put it online
+
+`vercel.json` runs both parts as one Vercel project: `web/` as Next.js and `backend/` as a container with `ffmpeg`.
+The browser sees one address. The database and private files are on Supabase:
+
+- The server's tables are in their own schema, `hivora`, which Supabase's public Data API does not serve.
+- The server signs in to storage as an account that can reach only the private `hivora` bucket.
+
+Every setting is in `backend/.env.example`. The database is brought up to date when the server starts.
+
 ## Before real people use it
 
 - Run `python manage.py expire_disputed_reuses` once a day.
-- Put uploads on private storage with backups. They are on the server's own disk today.
+- Connect an email service and turn off `AUTO_CONFIRM_EMAIL`. Without one, password resets cannot be sent.
+- Back up the database and uploads. Supabase's free plan has no backups.
+- Move to paid hosting. Vercel's free plan is for non-commercial use.
 - Scan uploads for malware. Today they are only checked by type, size and length.
 - Add a second sign-in step for reviewers. Today they confirm their password again.
 - Have a lawyer review the terms, privacy and legal notice pages, which are marked as drafts.

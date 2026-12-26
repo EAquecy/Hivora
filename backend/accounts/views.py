@@ -102,10 +102,13 @@ class RegisterView(PublicForm):
         data.pop("accept_terms")
         try:
             with transaction.atomic():
-                user = User.objects.create_user(terms_accepted_at=timezone.now(), **data)
+                now = timezone.now()
+                user = User.objects.create_user(
+                    terms_accepted_at=now, email_verified_at=now if settings.AUTO_CONFIRM_EMAIL else None, **data)
         except IntegrityError as exc:
             raise Conflict("That email or username was just taken.") from exc
-        services.send_verification(user)
+        if not user.email_verified_at:
+            services.send_verification(user)
         login(request, user)
         return Response(me(user), status=201)
 

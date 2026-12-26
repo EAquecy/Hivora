@@ -3,9 +3,10 @@ import re
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.http import content_disposition_header
 from rest_framework import serializers
 from rest_framework.pagination import CursorPagination
 from rest_framework.parsers import BaseParser
@@ -16,6 +17,7 @@ from rest_framework.views import APIView
 from accounts.models import User
 from accounts.views import get_person, person
 from core.api import Forbidden
+from core.files import store
 from core.services import audit, notify
 from rights.models import Answer, LineageEdge, Purpose
 
@@ -101,13 +103,13 @@ class MediaFileView(APIView):
         media = get_object_or_404(MediaFile, pk=pk, state=MediaFile.State.READY)
         if media.owner != request.user and not Post.objects.visible_to(request.user).filter(media=media).exists():
             raise Http404
-        return serve(request, media.public_path, media.mime)
+        return serve(request, media.public_key, media.mime)
 
 
-def serve(request, path, mime, download_name=None):
+def serve(request, key, mime, download_name=None):
     """Send a file, honouring Range so audio and video can seek (Safari needs this)."""
     try:
-        size = path.stat().st_size
+        size = store().size(key)
     except FileNotFoundError as exc:
         raise Http404 from exc
     match = re.fullmatch(r"bytes=(\d*)-(\d*)", request.headers.get("Range", ""))
@@ -120,13 +122,15 @@ def serve(request, path, mime, download_name=None):
             response["Content-Range"] = f"bytes */{size}"
             return response
         end = min(end, start + 4 * settings.MB - 1)
-        with open(path, "rb") as handle:
-            handle.seek(start)
-            response = HttpResponse(handle.read(end - start + 1), status=206, content_type=mime)
+        response = HttpResponse(store().read(key, start, end + 1), status=206, content_type=mime)
         response["Content-Range"] = f"bytes {start}-{end}/{size}"
     else:
-        response = FileResponse(open(path, "rb"), content_type=mime, as_attachment=bool(download_name),
-                                filename=download_name or "")
+        step = 4 * settings.MB
+        response = StreamingHttpResponse(
+            (store().read(key, at, min(at + step, size)) for at in range(0, size, step)), content_type=mime)
+        response["Content-Length"] = size
+        if download_name:
+            response["Content-Disposition"] = content_disposition_header(True, download_name)
     response["Accept-Ranges"] = "bytes"
     response["Cache-Control"] = "private, no-store" if download_name else "private, max-age=300"
     response["Content-Security-Policy"] = "default-src 'none'; sandbox"

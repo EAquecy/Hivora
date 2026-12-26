@@ -34,6 +34,11 @@ class AccountTests(Case):
         self.assertEqual(login.status_code, 200)
         self.assertTrue(client.get("/api/v1/me").data["email_verified"])
 
+    def test_private_test_sites_can_skip_the_email(self):
+        with self.settings(AUTO_CONFIRM_EMAIL=True):
+            self.assertTrue(self.register().data["email_verified"])
+        self.assertEqual(mail.outbox, [])
+
     def test_register_refuses_bad_input(self):
         young = (timezone.now() - timedelta(days=365 * 17)).date().isoformat()
         for changes, field in [

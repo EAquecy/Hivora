@@ -38,9 +38,9 @@ class UploadTests(Case):
         exif[0x010F] = "SecretPhoneMaker"
         exif.get_ifd(0x8825)[1] = "N"
         media = MediaFile.objects.get(pk=self.upload(self.ama, picture(9, "JPEG", exif)).data["id"])
-        self.assertIn(b"SecretPhoneMaker", media.original_path.read_bytes())
-        self.assertNotIn(b"SecretPhoneMaker", media.public_path.read_bytes())
-        with Image.open(media.public_path) as image:
+        self.assertIn(b"SecretPhoneMaker", (self.folder / media.part_key(0)).read_bytes())
+        self.assertNotIn(b"SecretPhoneMaker", (self.folder / media.public_key).read_bytes())
+        with Image.open(self.folder / media.public_key) as image:
             self.assertEqual(len(image.getexif()), 0)
 
     def sound(self, seconds, name="s.webm", codec="libopus"):
@@ -56,7 +56,9 @@ class UploadTests(Case):
         part = self.api(self.ama).get(response.data["url"], headers={"Range": "bytes=0-9"})
         self.assertEqual((part.status_code, len(part.content)), (206, 10))
         self.assertTrue(part["Content-Range"].startswith("bytes 0-9/"))
-        self.assertNotIn(b"Secret", MediaFile.objects.get(pk=response.data["id"]).public_path.read_bytes())
+        whole = self.api(self.ama).get(response.data["url"])
+        self.assertEqual(len(whole.getvalue()), int(whole["Content-Length"]))
+        self.assertNotIn(b"Secret", whole.getvalue())
 
     def test_audio_length_limit(self):
         with self.settings(UPLOAD_MAX_SECONDS={"audio": 1, "video": 1}):

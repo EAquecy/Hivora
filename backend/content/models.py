@@ -31,6 +31,7 @@ class MediaFile(models.Model):
     state = models.CharField(max_length=10, choices=State, default=State.UPLOADING)
     size = models.PositiveBigIntegerField()
     received = models.PositiveBigIntegerField(default=0)
+    parts = models.JSONField(default=list)  # where each piece starts
     # Checksum of the exact bytes the creator uploaded.
     sha256 = models.CharField(max_length=64, blank=True, db_index=True)
     # What viewers get: re-encoded or re-wrapped, without location or device metadata.
@@ -40,15 +41,15 @@ class MediaFile(models.Model):
 
     @property
     def folder(self):
-        return settings.MEDIA_ROOT / "uploads" / str(self.id)
+        return f"uploads/{self.id}"
+
+    def part_key(self, offset):
+        """The original is kept in the pieces it arrived in, named by where each one starts."""
+        return f"{self.folder}/{offset:012d}"
 
     @property
-    def original_path(self):
-        return self.folder / "original"
-
-    @property
-    def public_path(self):
-        return self.folder / "public"
+    def public_key(self):
+        return f"{self.folder}/public"
 
 
 class Asset(models.Model):

@@ -174,8 +174,8 @@ class Evidence(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
-    def path(self):
-        return settings.MEDIA_ROOT / "evidence" / str(self.id)
+    def key(self):
+        return f"evidence/{self.id}"
 
 
 class ReportedUse(models.Model):

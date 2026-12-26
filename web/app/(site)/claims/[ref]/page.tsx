@@ -68,7 +68,7 @@ function AddEvidence({ id, onAdded }: { id: string; onAdded: (claim: Claim) => v
       void run(async () => { onAdded(await post<Claim>(`claims/${id}/evidence`, body)); form.reset(); });
     }}>
       <Field label="What does this show?">{(p) => <input {...p} name="note" maxLength={500} required placeholder="For example: the dated project file" />}</Field>
-      <Field label="File (optional)" hint="PDF, JPEG, PNG or WebP, up to 10 MB" error={error?.fields.file}>{(p) => <input {...p} name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" />}</Field>
+      <Field label="File (optional)" hint="PDF, JPEG, PNG or WebP, up to 4 MB" error={error?.fields.file}>{(p) => <input {...p} name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" />}</Field>
       <Field label="Link (optional)" hint="Use a link for audio, video or an earlier post" error={error?.fields.url}>{(p) => <input {...p} name="url" type="url" placeholder="https://" />}</Field>
       {error && !Object.keys(error.fields).length && <Note tone="bad" alert>{error.message}</Note>}
       <button className="btn" disabled={busy}>Add evidence</button>

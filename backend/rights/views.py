@@ -20,6 +20,7 @@ from content.models import Asset, Post, Report
 from content.present import asset_brief, post_info, with_reuse_count
 from content.views import TermsInput, get_asset, serve
 from core.api import Conflict, Forbidden
+from core.files import store
 from core.models import AuditEvent
 from core.services import audit, notify
 
@@ -388,12 +389,10 @@ class EvidenceListView(APIView):
                         note=form.validated_data["note"], url=form.validated_data["url"])
         if upload:
             if upload.size > settings.EVIDENCE_MAX_BYTES:
-                raise serializers.ValidationError({"file": "That file is over 10 MB."})
+                limit = settings.EVIDENCE_MAX_BYTES // settings.MB
+                raise serializers.ValidationError({"file": f"That file is over {limit} MB."})
             item.mime, item.file_name = evidence_type(upload), upload.name[-120:]
-            item.path.parent.mkdir(parents=True, exist_ok=True)
-            with open(item.path, "wb") as out:
-                for piece in upload.chunks():
-                    out.write(piece)
+            store().put(item.key, upload.read())
         item.save()
         audit(request.user, "evidence.added", claim.ref)
         return Response(claim_info(claim, request.user), status=201)
@@ -408,7 +407,7 @@ class EvidenceFileView(APIView):
             if request.user.pk in (item.claim.claimant_id, item.claim.respondent_id):
                 raise Http404
             audit(request.user, "evidence.opened", item.claim.ref, evidence=str(item.id))
-        return serve(request, item.path, item.mime, download_name=item.file_name)
+        return serve(request, item.key, item.mime, download_name=item.file_name)
 
 
 # --- review area -------------------------------------------------------------
