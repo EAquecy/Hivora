@@ -8,6 +8,7 @@ import { BRAND } from "@/lib/brand";
 import type { Kind, Post, Purpose, Terms, Work } from "@/lib/types";
 import { upload, type Uploaded } from "@/lib/upload";
 import { at, KIND } from "@/lib/words";
+import { Icon } from "./icons";
 import { MediaView } from "./media";
 import { Field, Note, TermsPicker, useAction } from "./ui";
 import { useMe } from "./shell";
@@ -21,13 +22,14 @@ const TABS: { kind: Kind | null; label: string }[] = [
   { kind: "video", label: "Video" }, { kind: "image", label: "Photo" }, { kind: "audio", label: "Audio" }, { kind: null, label: "Text" },
 ];
 
-export function Composer({ reuse, startRegistered = false }: {
+export function Composer({ reuse, startRegistered = false, startKind = "image" }: {
   reuse?: { source: Work; purpose: Purpose; limits: Terms };
   startRegistered?: boolean;
+  startKind?: Kind;
 }) {
   const { me } = useMe();
   const router = useRouter();
-  const [kind, setKind] = useState<Kind | null>(reuse ? reuse.source.kind : "image");
+  const [kind, setKind] = useState<Kind | null>(reuse ? reuse.source.kind : startKind);
   const [file, setFile] = useState<Uploaded | null>(null);
   const [sending, setSending] = useState(false);
   const [text, setText] = useState("");
@@ -68,7 +70,7 @@ export function Composer({ reuse, startRegistered = false }: {
       <div className="chips" role="group" aria-label="Type of post">
         {TABS.filter((tab) => !reuse || tab.kind).map((tab) => (
           <button
-            key={tab.label} type="button" className="chip" aria-pressed={kind === tab.kind} disabled={sending}
+            key={tab.label} type="button" className={`chip ${tab.kind ?? ""}`} aria-pressed={kind === tab.kind} disabled={sending}
             onClick={() => { setKind(tab.kind); setFile(null); clear(); }}
           >
             {tab.label}
@@ -194,7 +196,8 @@ function FilePicker({ kind, file, onFile, onSending, title, by }: {
   }
   return (
     <div className="stack tight">
-      <label className={`drop${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+      <label className={`drop ${kind}${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+        <span className={`badge big ${kind}`}><Icon name={kind} /></span>
         <strong>Choose a {KIND[kind]}</strong>
         <span className="small">{FORMATS[kind].hint}</span>
         <input className="sr" type="file" accept={FORMATS[kind].accept} onChange={(e) => { void start(e.target.files?.[0]); e.target.value = ""; }} />

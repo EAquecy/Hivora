@@ -9,7 +9,7 @@ export const StatusTag = ({ status }: { status: ClaimStatus }) => <Tag tone={STA
 export function WorkItem({ work, showStatus = false }: { work: Work; showStatus?: boolean }) {
   return (
     <Link className="item" href={`/c/${work.hcid}`}>
-      <span style={{ color: "var(--primary)", display: "flex" }}><Icon name={work.kind} /></span>
+      <span className={`badge ${work.kind}`}><Icon name={work.kind} /></span>
       <span className="grow">
         <strong>{work.title}</strong>
         <br />

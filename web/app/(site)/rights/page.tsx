@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { Empty } from "@/components/bright";
 import { PageHead, SignedIn } from "@/components/shell";
 import { Field, Loading, Note, PersonLink, Tag, useAction, useLoad } from "@/components/ui";
 import { WorkItem } from "@/components/works";
@@ -48,7 +49,7 @@ function Page() {
             ))}
           </div>
           {tab === "works" && <div className="stack tight">{data.works.map((work) => <WorkItem key={work.hcid} work={work} showStatus />)}
-            {!data.works.length && <div className="card empty"><p>You have not registered anything yet.</p><Link className="btn primary" href="/create?register=1">Register an original</Link></div>}</div>}
+            {!data.works.length && <Empty icon="shield" title="Nothing registered yet"><p>Give a photo, sound or video a public passport with your name and terms.</p><Link className="btn primary" href="/create?register=1">Register an original</Link></Empty>}</div>}
           {tab === "requests" && <Requests items={data.requests} reload={reload} />}
           {tab === "disputes" && <Disputes items={data.claims} />}
           {tab === "links" && <Links data={data} reload={reload} />}
@@ -72,7 +73,7 @@ function Page() {
 const REQUEST_TAG = { pending: ["warn", "Waiting"], approved: ["good", "Approved"], declined: ["bad", "Declined"] } as const;
 
 function Requests({ items, reload }: { items: LicenceRequest[]; reload: () => void }) {
-  if (!items.length) return <div className="card empty">No permission requests yet.</div>;
+  if (!items.length) return <Empty icon="comment" tone="video" title="No permission requests yet"><p>When someone asks to use your work, you can approve or decline here.</p></Empty>;
   return <div className="stack tight">{items.map((item) => <Request key={item.id} item={item} reload={reload} />)}</div>;
 }
 
@@ -106,7 +107,7 @@ function Request({ item, reload }: { item: LicenceRequest; reload: () => void })
 }
 
 function Disputes({ items }: { items: ClaimBrief[] }) {
-  if (!items.length) return <div className="card empty">No disputes.</div>;
+  if (!items.length) return <Empty icon="flag" tone="audio" title="No disputes"><p>If someone questions a credit, both sides are shown here.</p></Empty>;
   return (
     <div className="stack tight">
       {items.map((claim) => {
@@ -141,7 +142,7 @@ function Links({ data, reload }: { data: Rights; reload: () => void }) {
         </form>
       )}
       {data.reported.map((use) => <Use key={use.id} use={use} reload={reload} />)}
-      {!data.works.length && <div className="card empty">Register a work first. Then you can keep track of links to it.</div>}
+      {!data.works.length && <Empty icon="link" tone="image" title="Register a work first"><p>Then you can keep track of links to it on other sites.</p></Empty>}
     </div>
   );
 }

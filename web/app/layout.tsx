@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: BRAND,
   description: "Share what you make, and give your work a source people can check.",
 };
-export const viewport: Viewport = { themeColor: "#f8f7fa" };
+export const viewport: Viewport = { themeColor: "#7037d8" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

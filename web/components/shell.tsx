@@ -51,7 +51,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="shell">
       <a className="skip" href="#content">Skip to content</a>
       <aside className="sidebar">
-        <Logo />
+        <Logo light />
         {me && (
           <Link href={profile} className="whoami">
             <Avatar person={me} />
@@ -71,7 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <header className="topbar">
-        <Logo />
+        <Logo light />
         <div className="row">
           {bell}
           {me ? <Link href="/settings" className="bell" aria-label="Settings"><Icon name="settings" /></Link> : <Link href="/login">Sign in</Link>}
@@ -84,7 +84,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <nav className="tabbar" aria-label="Main, phone">
         {items.filter((i) => i.mobile).map((item) => (
           <Link key={item.label} href={item.href} aria-current={current(item.href)}>
-            <Icon name={item.icon} /> {item.label}
+            <span><Icon name={item.icon} /></span> {item.label}
           </Link>
         ))}
       </nav>

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
+import { Empty } from "@/components/bright";
 import { Feed } from "@/components/post";
 import { PageHead, useMe } from "@/components/shell";
-import { Avatar, Loading, Note, useAction, useLoad } from "@/components/ui";
+import { Avatar, colourOf, Loading, Note, useAction, useLoad } from "@/components/ui";
 import { WorkItem } from "@/components/works";
 import { api } from "@/lib/api";
 import type { Profile, Work } from "@/lib/types";
@@ -28,7 +29,7 @@ export default function ProfilePage({ params }: { params: Promise<{ handle: stri
   return (
     <>
       <PageHead title="Creator profile" />
-      <div className="banner">CONTENT MAY TRAVEL.<span>Credit should follow.</span></div>
+      <div className="banner" style={{ background: colourOf(data) }}>CONTENT MAY TRAVEL.<span>Credit should follow.</span></div>
       <div className="profile">
         <Avatar person={data} big />
         <div className="grow" style={{ minWidth: 200 }}><h2>{data.name}</h2><p className="muted">@{data.handle}</p></div>
@@ -50,10 +51,10 @@ export default function ProfilePage({ params }: { params: Promise<{ handle: stri
             <button className="chip" aria-pressed={tab === "originals"} onClick={() => setTab("originals")}>Registered works</button>
           </div>
           {data.blocked ? <div className="card empty">You blocked this person.</div>
-            : tab === "posts" ? <Feed query={`author=${handle}`} empty={<p>No posts yet.</p>} />
+            : tab === "posts" ? <Feed query={`author=${handle}`} empty={<Empty icon="image" tone="image" title="No posts yet">{data.is_me && <Link className="btn primary" href="/create">Create your first post</Link>}</Empty>} />
             : <div className="stack tight">
                 {originals.data?.works.map((work) => <WorkItem key={work.hcid} work={work} showStatus />)}
-                {originals.data?.works.length === 0 && <div className="card empty">Nothing registered yet.</div>}
+                {originals.data?.works.length === 0 && <Empty icon="shield" title="Nothing registered yet">{data.is_me && <Link className="btn primary" href="/create?register=1">Register an original</Link>}</Empty>}
               </div>}
         </div>
         <aside className="card">

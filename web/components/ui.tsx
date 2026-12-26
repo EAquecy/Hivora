@@ -23,15 +23,19 @@ export function Logo({ light = false, href = "/" }: { light?: boolean; href?: st
   );
 }
 
-const COLOURS = ["#7037d8", "#197552", "#a83a5b", "#3a62a8", "#9a4f86", "#80500a"];
+const COLOURS = ["#7037d8", "#0b7a55", "#d12f62", "#2463d6", "#b0308f", "#b84a00"];
+
+/** Each person keeps one colour everywhere. */
+export function colourOf(person: Person) {
+  const key = person.handle ?? "";
+  return key ? COLOURS[[...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % COLOURS.length] : "#6b6279";
+}
 
 export function Avatar({ person, big = false }: { person: Person; big?: boolean }) {
-  const key = person.handle ?? "";
-  const colour = key ? COLOURS[[...key].reduce((sum, c) => sum + c.charCodeAt(0), 0) % COLOURS.length] : "#6b6279";
   const words = person.name.trim().split(/\s+/);
   const initials = (words.length > 1 ? [...words[0]][0] + [...words[words.length - 1]][0] : [...words[0]].slice(0, 2).join("")).toUpperCase();
   return (
-    <span className={`avatar${big ? " big" : ""}`} style={{ background: colour }} aria-hidden="true">
+    <span className={`avatar${big ? " big" : ""}`} style={{ background: colourOf(person) }} aria-hidden="true">
       {initials}
     </span>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Empty, HowItWorks, MakeTiles, Welcome } from "@/components/bright";
 import { Feed } from "@/components/post";
 import { PageHead, useMe } from "@/components/shell";
 import { useLoad } from "@/components/ui";
@@ -16,7 +17,8 @@ export default function Home() {
   const { data } = useLoad<{ works: Work[] }>("discover");
   return (
     <>
-      <PageHead title={BRAND} hint="Original content and the people behind it." />
+      {me === null ? <Welcome /> : <PageHead title={BRAND} hint="Original content and the people behind it." />}
+      {me && <MakeTiles name={me.name} />}
       <div className="cols">
         <div className="stack">
           {me && (
@@ -29,8 +31,8 @@ export default function Home() {
             key={tab}
             query={tab === "following" ? "following=1" : ""}
             empty={tab === "following"
-              ? <><p>Posts from people you follow show up here.</p><Link className="btn" href="/discover">Find creators</Link></>
-              : <><p>Nothing here yet. Be the first to share something.</p><Link className="btn primary" href="/create">Create a post</Link></>}
+              ? <Empty icon="user" tone="video" title="Follow someone you like"><p>Posts from people you follow show up here.</p><Link className="btn primary" href="/discover">Find creators</Link></Empty>
+              : <Empty icon="image" tone="image" title="Be the first to post"><p>Your post will show up right here for everyone to see.</p><Link className="btn primary" href="/create">Create a post</Link></Empty>}
           />
         </div>
         <aside className="stack">
@@ -40,6 +42,7 @@ export default function Home() {
               {data!.works.slice(0, 4).map((work) => <WorkItem key={work.hcid} work={work} />)}
             </section>
           )}
+          <HowItWorks />
           <FindSource />
         </aside>
       </div>
@@ -51,7 +54,7 @@ function FindSource() {
   const router = useRouter();
   return (
     <form
-      className="note stack tight"
+      className="note honey stack tight"
       onSubmit={(event) => {
         event.preventDefault();
         const id = String(new FormData(event.currentTarget).get("id")).trim().toUpperCase();

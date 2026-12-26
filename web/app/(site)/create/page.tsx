@@ -11,14 +11,16 @@ export default function Create() {
 }
 
 function Page() {
-  const register = useSearchParams().get("register") === "1";
+  const search = useSearchParams();
+  const register = search.get("register") === "1";
+  const kind = (["image", "audio", "video"] as const).find((k) => k === search.get("kind"));
   return (
     <SignedIn>
       {() => (
         <>
           <PageHead title={register ? "Register original" : "Create post"} hint={register ? "Give your work a public passport." : "Share text, photos, audio or video."} />
           <div className="cols">
-            <Composer startRegistered={register} />
+            <Composer startRegistered={register} startKind={kind} />
             <aside className="stack">
               <section className="card stack tight">
                 <h2>What registering does</h2>

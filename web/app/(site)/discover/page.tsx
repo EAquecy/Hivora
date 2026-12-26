@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Empty } from "@/components/bright";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shell";
 import { Avatar, Loading, useLoad } from "@/components/ui";
@@ -28,14 +29,16 @@ export default function Discover() {
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search" placeholder="Search creators, titles or a Content ID" />
         </div>
         <div className="chips" role="group" aria-label="Type">
-          {KINDS.map(([value, label]) => <button key={value} className="chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
+          {KINDS.map(([value, label]) => <button key={value} className={`chip ${value}`} aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
         </div>
         {!data ? <Loading error={error} /> : (
           <div className="cols">
             <section className="stack tight" aria-live="polite">
               <h2>{query ? "Registered works" : "Most reused originals"}</h2>
               {data.works.map((work) => <WorkItem key={work.hcid} work={work} />)}
-              {!data.works.length && <div className="card empty">{query ? `Nothing matches “${query}”.` : "No registered works yet."}</div>}
+              {!data.works.length && (query
+                ? <Empty icon="search" tone="video" title={`Nothing matches “${query}”`}><p>Try a shorter word, a username or a Content ID.</p></Empty>
+                : <Empty icon="shield" title="No registered works yet"><p>Register a photo, sound or video and it will be listed here.</p><Link className="btn primary" href="/create?register=1">Register an original</Link></Empty>)}
             </section>
             <aside className="stack">
               {data.people.length > 0 && (

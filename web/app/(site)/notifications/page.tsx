@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Empty } from "@/components/bright";
 import { PageHead, SignedIn, useMe } from "@/components/shell";
 import { Avatar, Loading, useAction, useLoad } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
@@ -37,7 +38,7 @@ function Page() {
               <span className="grow"><strong>{n.text}</strong><br /><span className="muted">{ago(n.created_at)}{!n.read && " · New"}</span></span>
             </Link>
           ))}
-          {!shown.length && <div className="card empty">Nothing here yet.</div>}
+          {!shown.length && <Empty icon="bell" tone="audio" title="Nothing new yet"><p>Likes, comments, credits and requests show up here.</p></Empty>}
         </div>
       </section>
     </>

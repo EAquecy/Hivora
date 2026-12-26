@@ -126,7 +126,7 @@ export function Feed({ query, empty }: { query: string; empty: React.ReactNode }
   const { data, error, setData } = useLoad<Page>(`posts?${query}`);
   const more = useAction();
   if (!data) return error ? <Note tone="bad" alert>{error.message}</Note> : <p className="empty" role="status">Loading…</p>;
-  if (!data.posts.length) return <div className="card empty">{empty}</div>;
+  if (!data.posts.length) return <>{empty}</>;
   return (
     <div className="stack">
       {data.posts.map((item) => (
