@@ -72,6 +72,9 @@ The browser sees one address. The database and private files are on Supabase:
 - The server's tables are in their own schema, `hivora`, which Supabase's public Data API does not serve.
 - The server signs in to storage as an account that can reach only the private `hivora` bucket.
 
+Sign in with Google needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The button stays hidden until both are set.
+The Google client's redirect address is `<site address>/api/v1/auth/google/callback`.
+
 Every setting is in `backend/.env.example`. The database is brought up to date when the server starts.
 
 ## Before real people use it

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { GoogleButton } from "@/components/auth";
 import { PageHead, SignedIn, useMe } from "@/components/shell";
 import { Field, Note, useAction, useLoad } from "@/components/ui";
 import { api, post } from "@/lib/api";
@@ -21,9 +22,9 @@ function Page({ me }: { me: Me }) {
       <div className="cols">
         <div className="stack">
           <ProfileForm me={me} />
-          <PasswordForm />
+          <PasswordForm me={me} />
           <Blocked />
-          <DeleteForm />
+          <DeleteForm me={me} />
         </div>
         <aside className="stack">
           <button className="btn" onClick={async () => { await post("auth/logout"); setMe(null); router.push("/login"); }}>Sign out</button>
@@ -59,21 +60,24 @@ function ProfileForm({ me }: { me: Me }) {
   );
 }
 
-function PasswordForm() {
+function PasswordForm({ me }: { me: Me }) {
+  const { refresh } = useMe();
   const { run, busy, error } = useAction();
   const [saved, setSaved] = useState(false);
   return (
     <form className="card stack" onSubmit={(e) => {
       e.preventDefault();
       const form = e.currentTarget;
-      void run(async () => { await post("me/password", Object.fromEntries(new FormData(form))); form.reset(); setSaved(true); });
+      void run(async () => { await post("me/password", Object.fromEntries(new FormData(form))); form.reset(); setSaved(true); await refresh(); });
     }}>
       <h2>Password</h2>
-      <Field label="Current password" error={error?.fields.current}>{(p) => <input {...p} name="current" type="password" autoComplete="current-password" required />}</Field>
+      {!me.has_password && <p>You sign in with Google. You can add a password as a second way in.</p>}
+      {me.has_password && <Field label="Current password" error={error?.fields.current}>{(p) => <input {...p} name="current" type="password" autoComplete="current-password" required />}</Field>}
       <Field label="New password" hint="At least 10 characters. A short sentence works well.">{(p) => <input {...p} name="password" type="password" autoComplete="new-password" minLength={10} required />}</Field>
-      {saved && <Note tone="good">Password changed. Other devices were signed out.</Note>}
+      {saved && <Note tone="good">Password saved. Other devices were signed out.</Note>}
       {error && !error.fields.current && <Note tone="bad" alert>{error.message}</Note>}
-      <button className="btn" disabled={busy}>Change password</button>
+      {Boolean(error?.data.confirm_google) && <GoogleButton next="/settings" label="Confirm with Google" />}
+      <button className="btn" disabled={busy}>{me.has_password ? "Change password" : "Add a password"}</button>
     </form>
   );
 }
@@ -90,7 +94,7 @@ function Blocked() {
   );
 }
 
-function DeleteForm() {
+function DeleteForm({ me }: { me: Me }) {
   const router = useRouter();
   const { setMe } = useMe();
   const { run, busy, error } = useAction();
@@ -103,8 +107,9 @@ function DeleteForm() {
         if (confirm("Delete your account for good? This cannot be undone.")) void run(async () => { await api("me", { method: "DELETE", body: { password } }); setMe(null); router.push("/login"); });
       }}>
         <p>We delete your profile, posts, comments and files. Passports others built on stay, with “Deleted creator” in place of your name, so their credit chain still makes sense. Dispute records are kept as long as the law requires.</p>
-        <Field label="Your password" error={error?.fields.password}>{(p) => <input {...p} name="password" type="password" autoComplete="current-password" required />}</Field>
+        {me.has_password && <Field label="Your password" error={error?.fields.password}>{(p) => <input {...p} name="password" type="password" autoComplete="current-password" required />}</Field>}
         {error && !error.fields.password && <Note tone="bad" alert>{error.message}</Note>}
+        {Boolean(error?.data.confirm_google) && <GoogleButton next="/settings" label="Confirm with Google" />}
         <button className="btn danger" disabled={busy}>Delete account</button>
       </form>
     </details>

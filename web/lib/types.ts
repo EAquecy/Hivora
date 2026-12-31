@@ -5,6 +5,7 @@ export type Me = Person & {
   bio: string;
   email_verified: boolean;
   is_reviewer: boolean;
+  has_password: boolean;
   unread: number;
 };
 export type Kind = "image" | "audio" | "video";

@@ -6,6 +6,7 @@ export default function Privacy() {
       <h2>What we keep</h2>
       <ul>
         <li><strong>Account:</strong> name, username, email, date of birth and a scrambled password. We ask for the date of birth only to check that you are an adult.</li>
+        <li><strong>Google, if you sign in with it:</strong> Google gives us your name, email and an account number. We cannot see your Google password, contacts or files. Google knows that you signed in here.</li>
         <li><strong>Content:</strong> posts, files, comments, passports and terms.</li>
         <li><strong>Disputes:</strong> statements and evidence.</li>
       </ul>

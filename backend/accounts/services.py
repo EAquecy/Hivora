@@ -100,6 +100,7 @@ def delete_account(user):
     user.handle = f"deleted_{suffix}"
     user.display_name = "Deleted creator"
     user.bio = ""
+    user.google_sub = None
     user.date_of_birth = user.email_verified_at = None
     user.is_active = user.is_reviewer = False
     user.deleted_at = now

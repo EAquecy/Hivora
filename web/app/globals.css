@@ -233,6 +233,10 @@ progress { width: 100%; height: 10px; accent-color: var(--primary); }
 .auth .panel { display: grid; place-content: center; padding: 40px 24px; grid-template-columns: minmax(0, 460px); }
 .auth .panel h1 { font-size: 34px; }
 
+.btn.google { color: #1f1f1f; border-color: #747775; font-weight: 600; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
 /* profile */
 .banner { background: var(--deep); background-image: var(--comb) !important; color: #fff; border-radius: 16px; padding: 28px 24px 60px; font-size: 22px; font-weight: 700; }
 .banner span { color: #fff; display: block; font-size: 18px; }

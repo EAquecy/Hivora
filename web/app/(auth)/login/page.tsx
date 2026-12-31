@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { AuthPage, safeNext } from "@/components/auth";
+import { AuthPage, GoogleButton, safeNext } from "@/components/auth";
 import { useMe } from "@/components/shell";
 import { Field, Note, useAction } from "@/components/ui";
 import { post } from "@/lib/api";
@@ -15,7 +15,8 @@ export default function LoginPage() {
 
 function Form() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const search = useSearchParams();
+  const next = safeNext(search.get("next"));
   const { setMe } = useMe();
   const { run, busy, error } = useAction();
   return (
@@ -24,6 +25,9 @@ function Form() {
       const body = Object.fromEntries(new FormData(e.currentTarget));
       void run(async () => { setMe(await post<Me>("auth/login", body)); router.push(next); });
     }}>
+      {search.get("google") === "failed" && <Note tone="bad" alert>Google sign-in did not work. Try again, or use your email.</Note>}
+      {search.get("google") === "cancelled" && <Note>You left Google before finishing. You can try again below.</Note>}
+      <GoogleButton next={next} divider="or use your email" />
       <Field label="Email">{(p) => <input {...p} name="email" type="email" autoComplete="email" required />}</Field>
       <Field label="Password">{(p) => <input {...p} name="password" type="password" autoComplete="current-password" required />}</Field>
       {error && <Note tone="bad" alert>{error.message}</Note>}

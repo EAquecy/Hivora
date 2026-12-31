@@ -19,6 +19,7 @@ export default defineConfig({
       cwd: "../backend",
       url: "http://localhost:8100/api/v1/me",
       env: {
+        DJANGO_SETTINGS_MODULE: "config.e2e_settings",
         DEBUG: "1",
         DB_NAME: process.env.E2E_DB_NAME ?? "hivora_e2e",
         WEB_ORIGIN: "http://localhost:3100",

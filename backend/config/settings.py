@@ -110,6 +110,7 @@ REST_FRAMEWORK = {
         "anon": "240/min",
         "user": "600/min",
         "auth": os.environ.get("AUTH_RATE", "10/min"),
+        "google": "30/min",
         "write": "60/min",
     },
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "1")),
@@ -129,6 +130,13 @@ EMAIL_USE_TLS = flag("EMAIL_USE_TLS", True)
 # For private tests without an email service. Never use it with the public:
 # anyone could then post under an email address that is not theirs.
 AUTO_CONFIRM_EMAIL = flag("AUTO_CONFIRM_EMAIL")
+
+# Sign in with Google. The button shows only when both are set.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"{BRAND_NAME} <no-reply@localhost>")
 
 # Uploads are private. They are only ever served through content.views.MediaFileView,

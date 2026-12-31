@@ -19,6 +19,8 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser):
     email = models.EmailField(unique=True)
+    # Google's permanent number for the person. Their Google email can change, this does not.
+    google_sub = models.CharField(max_length=255, null=True, unique=True)  # noqa: DJ001 (empty must not clash)
     handle = models.CharField(max_length=30, unique=True, validators=[handle_validator])
     display_name = models.CharField(max_length=60)
     bio = models.CharField(max_length=200, blank=True)

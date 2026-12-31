@@ -1,9 +1,12 @@
+import time
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
-from django.http import Http404
+from django.http import Http404, HttpResponseRedirect
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
@@ -16,7 +19,7 @@ from core.api import Conflict
 from core.models import Notification
 from core.services import notify
 
-from . import services
+from . import google, services
 from .models import RESERVED_HANDLES, Block, Follow, User, handle_validator
 
 
@@ -33,6 +36,7 @@ def me(user):
         "bio": user.bio,
         "email_verified": bool(user.email_verified_at),
         "is_reviewer": user.is_reviewer,
+        "has_password": user.has_usable_password(),
         "unread": user.notifications.filter(read_at=None).count(),
     }
 
@@ -52,9 +56,9 @@ class PublicForm(APIView):
     throttle_scope = "auth"
 
 
-class RegisterInput(serializers.Serializer):
-    email = serializers.EmailField(max_length=254)
-    password = serializers.CharField(max_length=128, trim_whitespace=False)
+class JoinInput(serializers.Serializer):
+    """What everyone gives to join, however they sign in."""
+
     display_name = serializers.CharField(max_length=60)
     handle = serializers.CharField(max_length=30)
     date_of_birth = serializers.DateField()
@@ -78,6 +82,11 @@ class RegisterInput(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("Accept the terms to create an account.")
         return value
+
+
+class RegisterInput(JoinInput):
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(max_length=128, trim_whitespace=False)
 
     def validate_email(self, value):
         value = value.lower()
@@ -122,6 +131,123 @@ class LoginView(PublicForm):
             raise serializers.ValidationError("That email and password do not match.")
         login(request, user)
         return Response(me(user))
+
+
+class OptionsView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({"google": google.enabled()})
+
+
+def to_site(path, **query):
+    response = HttpResponseRedirect(f"{settings.WEB_ORIGIN}{path}" + (f"?{urlencode(query)}" if query else ""))
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def google_login(request, user):
+    request.session.pop(google.PENDING, None)
+    login(request, user)
+    request.session[google.FRESH] = time.time()
+
+
+class GoogleStartView(PublicForm):
+    throttle_scope = "google"
+
+    def get(self, request):
+        if not google.enabled():
+            raise Http404
+        response = HttpResponseRedirect(google.begin(request, request.query_params.get("next", "/")))
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class GoogleCallbackView(PublicForm):
+    throttle_scope = "google"
+
+    def get(self, request):
+        if not google.enabled():
+            raise Http404
+        try:
+            who, next_path = google.finish(request)
+        except google.GoogleProblem as problem:
+            return to_site("/login", google="cancelled" if str(problem) == "cancelled" else "failed")
+        user = User.objects.filter(google_sub=who["sub"]).first()
+        if user and not user.is_active:
+            return to_site("/login", google="failed")
+        if user:
+            google_login(request, user)
+            return to_site(next_path)
+        request.session[google.PENDING] = who
+        return to_site("/google")
+
+
+class GooglePending(PublicForm):
+    def who(self, request):
+        who = google.pending(request)
+        if not who:
+            raise Conflict("That took too long. Continue with Google again.")
+        return who
+
+
+class GooglePendingView(GooglePending):
+    throttle_scope = "google"
+
+    def get(self, request):
+        who = self.who(request)
+        return Response({"email": who["email"], "name": who["name"], "next": who["next"],
+                         "has_account": User.objects.filter(email=who["email"]).exists()})
+
+
+class GoogleJoinView(GooglePending):
+    def post(self, request):
+        who = self.who(request)
+        form = JoinInput(data=request.data)
+        form.is_valid(raise_exception=True)
+        data = dict(form.validated_data)
+        data.pop("accept_terms")
+        now = timezone.now()
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    who["email"], google_sub=who["sub"], terms_accepted_at=now, email_verified_at=now, **data)
+        except IntegrityError as exc:
+            raise Conflict("That email or username was just taken.") from exc
+        google_login(request, user)
+        return Response(me(user), status=201)
+
+
+class GoogleLinkView(GooglePending):
+    """The email already has an account here. Its password proves both belong to the same person.
+
+    Linking on the email alone would let someone register another person's address first,
+    then share the account once the real owner arrives through Google.
+    """
+
+    def post(self, request):
+        who = self.who(request)
+        user = authenticate(request, username=who["email"], password=str(request.data.get("password", "")))
+        if not user:
+            raise serializers.ValidationError({"password": "That password is not right."})
+        user.google_sub = who["sub"]
+        user.email_verified_at = user.email_verified_at or timezone.now()
+        try:
+            with transaction.atomic():
+                user.save(update_fields=["google_sub", "email_verified_at"])
+        except IntegrityError as exc:
+            raise Conflict("That Google account is already used here.") from exc
+        google_login(request, user)
+        return Response(me(user))
+
+
+def confirm_identity(request, password, field):
+    """Before a serious change: the password, or a fresh Google sign-in for people without one."""
+    if request.user.has_usable_password():
+        if not request.user.check_password(str(password or "")):
+            raise serializers.ValidationError({field: "That password is not right."})
+    elif not google.recently_confirmed(request):
+        raise Conflict("Confirm it is you with Google first.", confirm_google=True)
 
 
 class LogoutView(APIView):
@@ -193,8 +319,7 @@ class MeView(APIView):
         return Response(me(request.user))
 
     def delete(self, request):
-        if not request.user.check_password(str(request.data.get("password", ""))):
-            raise serializers.ValidationError({"password": "That password is not right."})
+        confirm_identity(request, request.data.get("password"), "password")
         services.delete_account(request.user)
         logout(request)
         return Response(status=204)
@@ -205,8 +330,7 @@ class PasswordView(APIView):
 
     def post(self, request):
         user = request.user
-        if not user.check_password(str(request.data.get("current", ""))):
-            raise serializers.ValidationError({"current": "That password is not right."})
+        confirm_identity(request, request.data.get("current"), "current")
         password = str(request.data.get("password", ""))
         validate_password(password, user)
         user.set_password(password)

@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
@@ -224,4 +225,58 @@ test("sign in and password reset", async ({ page }) => {
   await page.getByLabel("Password").fill("another-long-phrase-77");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL("http://localhost:3100/");
+});
+
+test("sign in with Google", async ({ page, browser }) => {
+  await (await join(browser, "Kojo Antwi", "kojo")).close();
+  // A stand-in for Google. It hands the code back and answers the server with who signed in.
+  const who = { sub: "g-77", email: "abena@example.com", name: "Abena Darko" };
+  let nonce = "";
+  const google = http.createServer((request, response) => {
+    const url = new URL(request.url!, "http://localhost:8200");
+    if (url.pathname === "/auth") {
+      nonce = url.searchParams.get("nonce")!;
+      const back = `${url.searchParams.get("redirect_uri")}?code=ok&state=${url.searchParams.get("state")}`;
+      return void response.writeHead(302, { Location: back }).end();
+    }
+    const claims = { iss: "https://accounts.google.com", aud: "e2e-client", exp: Date.now() / 1000 + 600, nonce, email_verified: true, ...who };
+    response.setHeader("Content-Type", "application/json");
+    response.end(JSON.stringify({ id_token: `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.x` }));
+  });
+  await new Promise<void>((ready) => google.listen(8200, ready));
+  try {
+    page.on("dialog", (dialog) => dialog.accept());
+    await page.goto("/signup?next=/rights");
+    await shot(page, "google-signup");
+    await page.getByRole("link", { name: "Continue with Google" }).click();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Abena Darko");
+    await page.getByLabel("Username").fill("abena");
+    await page.getByLabel("Date of birth").fill("1997-09-01");
+    await page.getByRole("checkbox").check();
+    await shot(page, "google-join");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page).toHaveURL("http://localhost:3100/rights");
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL(/\/login/);
+    await page.goto("/login");
+    await page.getByRole("link", { name: "Continue with Google" }).click();
+    await expect(page).toHaveURL("http://localhost:3100/");
+    await page.goto("/settings");
+    await expect(page.getByText("You sign in with Google.")).toBeVisible();
+    await page.getByText("Delete my account").click();
+    await page.getByRole("button", { name: "Delete account" }).click();
+    await page.waitForURL(/\/login/);
+    await page.goto("/login");
+
+    who.sub = "g-78";
+    who.email = "kojo@example.com";
+    await page.getByRole("link", { name: "Continue with Google" }).click();
+    await page.getByLabel("Your Hivora password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Connect and sign in" }).click();
+    await expect(page).toHaveURL("http://localhost:3100/");
+  } finally {
+    google.closeAllConnections();
+    google.close();
+  }
 });
